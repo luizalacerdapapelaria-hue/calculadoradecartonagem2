@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Calculadora de Caixas — Versão Definitiva</title>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #f5f3f0; color: #333; margin: 20px; }
+    header { display:flex; justify-content:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+    .tab { padding:10px 16px; border-radius:8px; background:#fff; border:1px solid #ccc; cursor:pointer; font-weight:bold; user-select:none; }
+    .tab.active { background:#6b705c; color:#fff; border-color:#6b705c; }
+    h1 { text-align:center; margin-bottom:8px; }
+    .container { background:#fff; border:1px solid #ccc; border-radius:8px; padding:14px; }
+    h2 { background-color: #6b705c; color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 18px; margin-top: 20px; }
+    .bloco { background:#fff; border:1px solid #eee; border-radius:8px; padding:12px; margin-bottom:18px; }
+    .inputs { display:flex; flex-wrap:wrap; gap:12px; justify-content:flex-start; }
+    label { display:flex; flex-direction:column; font-size:14px; width:220px; margin-right:12px; margin-bottom:8px; }
+    input, select, textarea { padding:6px; border-radius:4px; border:1px solid #aaa; font-family: Arial, sans-serif; font-size: 14px; box-sizing: border-box; }
+    input, select { width:220px !important; }
+    button { padding:10px 16px; background-color:#6b705c; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:bold; margin-top:10px; }
+    button:hover { background-color:#a5a58d; }
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
+    #canvases, #revest_canvases { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; align-items:flex-start; margin-top:12px; }
+    .canvas-wrap { background:#fff; padding:8px; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.06); max-width:1123px; width:100%; box-sizing:border-box; }
+    canvas { display:block; border:1px solid #ccc; background:#fff; width:100%; height:auto; }
+    .legend { margin-top:8px; font-size:13px; color:#222; text-align:left; }
+    .legend-item { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .color-box { width:16px; height:16px; border:1px solid #333; display:inline-block; flex:0 0 16px; }
+    .center { text-align:center; }
+    #resultadoTotal, #resultadoRevest, #resultadoRevestTotal { text-align:center; margin-top:10px; font-weight:bold; color:#3d405b; }
+    .price-grid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    .price-section { background:#fff; border:1px solid #eee; border-radius:8px; padding:10px; }
+    .price-output { background:#f9f9fb; border:1px dashed #ddd; padding:10px; border-radius:6px; }
+    small.note { color:#666; display:block; margin-top:6px; }
+    .canvas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; justify-items: center; }
+    @media (max-width: 900px) {
+      .price-grid { grid-template-columns: 1fr; }
+      label { width: 100%; }
+      .canvas-wrap { max-width:100%; }
+    }
+    @media (max-width: 768px) {
+      .canvas-grid { grid-template-columns: 1fr; }
+    }
+    
+    /* --- Estilos para o Gerador de IA --- */
+    .ai-generator-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 1024px) { .ai-generator-grid { grid-template-columns: 1fr; } }
+    .ai-controls { display: flex; flex-direction: column; gap: 1rem; }
+    .ai-label { font-weight: bold; margin-bottom: 4px; display: block; color: #4a4a4a; }
+    .ai-textarea { width: 100%; border-color: #aaa; padding: 8px; }
+    .ai-input { width: 100%; border-color: #aaa; padding: 8px; }
+    .ai-profile-box { background: #f9f9f9; padding: 12px; border-radius: 6px; border: 1px solid #eee; }
+    .ai-profile-item { display: flex; justify-content: space-between; align-items: center; padding: 6px; border-bottom: 1px solid #eee; font-size: 14px; }
+    .ai-button-small { padding: 4px 8px; font-size: 12px; margin-top: 0; }
+    .ai-button-small.danger { background-color: #e53e3e; }
+    .ai-error { color: #c53030; background: #fed7d7; padding: 8px; border-radius: 4px; margin-top: 8px; }
+    .ai-preview-area { display: flex; flex-direction: column; gap: 1rem; }
+    .ai-preview-box { border: 1px solid #ccc; border-radius: 6px; padding: 12px; background: #fff; }
+    .ai-preview-grid { display: grid; place-items: center; min-height: 250px; background: repeating-conic-gradient(#f0f0f0 0% 25%, transparent 0% 50%) 50% / 20px 20px; border: 1px solid #eee; border-radius: 4px; padding: 8px; }
+
+  </style>
+</head>
+<body>
+  <h1>Calculadora de Caixas — Versão Definitiva</h1>
+
+  <header>
+    <div id="tab-desenhos" class="tab active" tabindex="0" role="button" aria-pressed="true">🧱 Papelão (Desenhos)</div>
+    <div id="tab-revestimento" class="tab" tabindex="0" role="button" aria-pressed="false">📜 Revestimento (Papel)</div>
+    <div id="tab-preco" class="tab" tabindex="0" role="button" aria-pressed="false">💰 Cálculo de Preço</div>
+    <div id="tab-ai-svg" class="tab" tabindex="0" role="button" aria-pressed="false">🤖 AI Gerador SVG</div>
+  </header>
+
+  <div id="content-desenhos" class="container" aria-hidden="false">
+    <h2>1️⃣ Medidas da Caixa</h2>
+    <div class="bloco inputs">
+      <label>Comprimento (cm) <input id="caixa_comp" type="number" step="0.1" value="20"></label>
+      <label>Largura (cm) <input id="caixa_larg" type="number" step="0.1" value="22"></label>
+      <label>Altura (cm) <input id="caixa_alt" type="number" step="0.1" value="10"></label>
+      <label>Caixa corte e vinco?
+        <select id="caixa_corte_vinco">
+          <option value="nao">Não</option>
+          <option value="sim">Sim</option>
+        </select>
+      </label>
+      <label>Caixa tampa solta?
+        <select id="Caixa_tampa_solta">
+          <option value="nao">Não</option>
+          <option value="sim">Sim</option>
+        </select>
+      </label>
+     <label>Caixa imã?
+        <select id="Caixa_imã">
+          <option value="nao">Não</option>
+          <option value="sim">Sim</option>
+        </select>
+      </label>
+    </div>
+    <div id="bloco_ima_medidas" style="display:none;">
+      <h2>Medidas da Peça do Imã</h2>
+      <div class="bloco inputs">
+        <label>Largura da Peça do Imã (cm) <input id="ima_larg" type="number" step="0.1" value="3"></label>
+      </div>
+    </div>
+    <div id="bloco_tampa_solta_medidas" style="display:none;">
+      <h2>Medidas da Tampa</h2>
+      <div class="bloco inputs">
+        <label>Comprimento (cm) <input id="tampa_solta_comp" type="number" step="0.1" value="20.5"></label>
+        <label>Largura (cm) <input id="tampa_solta_larg" type="number" step="0.1" value="22.5"></label>
+        <label>Altura (cm) <input id="tampa_solta_alt" type="number" step="0.1" value="3"></label>
+      </div>
+    </div>
+    <h2>2️⃣ Peças Extras e Variáveis</h2>
+    <div class="bloco inputs">
+      <label>Nome Peça Extra 1 <input id="extra1_nome" type="text" value="Peça Extra 1"></label>
+      <label>Comprimento (cm) <input id="extra1_comp" type="number" step="0.1" value="5"></label>
+      <label>Largura (cm) <input id="extra1_larg" type="number" step="0.1" value="5"></label>
+      <label>Nome Peça Extra 2 <input id="extra2_nome" type="text" value="Peça Extra 2"></label>
+      <label>Comprimento (cm) <input id="extra2_comp" type="number" step="0.1" value="5"></label>
+      <label>Largura (cm) <input id="extra2_larg" type="number" step="0.1" value="5"></label>
+    </div>
+    <h2>3️⃣ Especificações do Papelão e Acréscimos</h2>
+    <div class="bloco inputs">
+      <label>Espessura do Papelão (mm) <input id="espessura" type="number" step="0.1" value="2"></label>
+      <label>Compensação de Espessura
+        <select id="compensar_espessura">
+            <option value="nenhuma">Nenhuma</option>
+            <option value="comprimento">Adicionar na Lateral 1 (comprimento)</option>
+            <option value="largura" selected>Adicionar na Lateral 2 (largura)</option>
+        </select>
+        <small class="note">Define qual lateral "abraça" a outra na montagem.</small>
+      </label>
+      <label>Acréscimo Comprimento Tampa (cm) <input id="acr_comp_tampa" type="number" step="0.1" value="2"></label>
+      <label>Acréscimo Largura Tampa (cm) <input id="acr_larg_tampa" type="number" step="0.1" value="1"></label>
+    </div>
+    <h2>4️⃣ Quantidade de Peças por Caixa</h2>
+    <div class="bloco inputs">
+      <label>Fundo <input id="q_fundo" type="number" value="1"></label>
+      <label id="lbl_tampa">Tampa <input id="q_tampa" type="number" value="2"></label>
+      <label>Lateral 1 <input id="q_lat1" type="number" value="2"></label>
+      <label>Lateral 2 <input id="q_lat2" type="number" value="2"></label>
+      <label id="lbl_lombada">Lombada <input id="q_lombada" type="number" value="1"></label>
+      <label id="lbl_q_ima" style="display: none;">Peça Imã <input id="q_ima" type="number" value="1"></label>
+      <label id="lbl_extra1">Peça Extra 1 <input id="q_extra1" type="number" value="0"></label>
+      <label id="lbl_extra2">Peça Extra 2 <input id="q_extra2" type="number" value="0"></label>
+      <label id="lbl_q_tampa_solta_topo" style="display: none;">Topo Tampa Solta <input id="q_tampa_solta_topo" type="number" value="1"></label>
+      <label id="lbl_q_tampa_solta_lat1" style="display: none;">Lat 1 Tampa Solta <input id="q_tampa_solta_lat1" type="number" value="2"></label>
+      <label id="lbl_q_tampa_solta_lat2" style="display: none;">Lat 2 Tampa Solta <input id="q_tampa_solta_lat2" type="number" value="2"></label>
+    </div>
+    <h2>5️⃣ Quantidade de Caixas</h2>
+    <div class="bloco inputs">
+      <label>Número de Caixas <input id="numCaixas" type="number" value="10"></label>
+    </div>
+    <h2>6️⃣ Medidas e Estratégia da Placa de Papelão</h2>
+    <div class="bloco inputs">
+      <label>Largura da placa (cm) <input id="alturaPlaca" type="number" value="40"></label>
+      <label>Comprimento da placa (cm) <input id="larguraPlaca" type="number" value="50"></label>
+      <label>Modo de Empacotamento
+        <select id="packing_mode">
+          <option value="compact" selected>Misturar Peças (Otimizado)</option>
+          <option value="one_type_per_sheet">Uma Peça por Placa (Organizado)</option>
+        </select>
+      </label>
+      <label>Estratégia de Encaixe (Otimizado)
+        <select id="packing_strategy">
+          <option value="compact">Encaixe Compacto (Padrão)</option>
+          <option value="side_by_side">Priorizar Peças Lado a Lado</option>
+        </select>
+      </label>
+    </div>
+    <div class="center" style="margin:12px 0;">
+      <button onclick="gerar()">Gerar Desenhos do Papelão</button>
+    </div>
+    <div id="papelao_warnings" style="padding:10px; background:#fffbe6; border:1px solid #ffe58f; border-radius:6px; margin:10px 0; display:none; color:#9f6000;"></div>
+    <div id="canvases" class="canvas-grid"></div>
+    <div id="resultadoTotal"></div>
+    <div class="center" style="margin-top:12px;">
+      <button id="downloadPDF" style="display:none;" onclick="gerarPDF('papelao')">Baixar PDF - Papelão</button>
+      <button id="downloadSVG" style="display:none;" onclick="gerarSVG()">Baixar Gabaritos SVG</button>
+    </div>
+  </div>
+
+  <div id="content-revestimento" class="container" style="display:none;" aria-hidden="true">
+    <h2>Dados da Caixa (da aba Papelão)</h2>
+    <div class="bloco inputs">
+      <div style="margin-right:20px;"><strong>Comprimento:</strong> <span id="revest_info_comp">--</span> cm</div>
+      <div style="margin-right:20px;"><strong>Largura:</strong> <span id="revest_info_larg">--</span> cm</div>
+      <div><strong>Altura:</strong> <span id="revest_info_alt">--</span> cm</div>
+    </div>
+    <h2>1️⃣ Medidas da Folha e Estratégia</h2>
+    <div class="bloco inputs">
+      <label>Altura da folha (cm) <input id="folha_alt" type="number" step="0.1" value="66"></label>
+      <label>Largura da folha (cm) <input id="folha_larg" type="number" step="0.1" value="96"></label>
+      <label>Estratégia de Empacotamento
+        <select id="revest_packing_strategy">
+          <option value="compact">Encaixe Compacto (Padrão)</option>
+          <option value="side_by_side">Priorizar Peças Lado a Lado</option>
+        </select>
+      </label>
+      <label>Tipo Revestimento Externo
+        <select id="tipoRevestExterno">
+          <option value="faixa">Revestimento em faixa</option>
+          <option value="inteiriço">Revestimento inteiriço</option>
+          <option value="faixa_com_fundo">Revestimento em faixa com fundo colado</option>
+          <option value="partes">Revestimento em partes</option>
+          <option value="extra1">Revestimento extra 1</option>
+          <option value="extra2">Revestimento extra 2</option>
+        </select>
+      </label>
+      <label>Orientação da faixa
+        <select id="orientacaoFaixa"><option value="comprimento">Comprimento</option><option value="largura">Largura</option></select>
+      </label>
+      <label>Orientação Revestimento Interno
+        <select id="orientacaoInterno"><option value="comprimento">Comprimento</option><option value="altura">Altura</option></select>
+      </label>
+    </div>
+    <h2>2️⃣ Variáveis do Revestimento</h2>
+    <div class="bloco inputs">
+      <label>Total espaçamento da tampa (mm) <input id="revest_espacamento_tampa_mm" type="number" step="0.1" value="12"></label>
+      <label>Tamanho da vira (cm) <input id="revest_vira_cm" type="number" step="0.1" value="1.5"></label>
+      <label>Tamanho da aba (cm) <input id="revest_aba_cm" type="number" step="0.1" value="1.5"></label>
+      <label>Espessura do papelão (mm) <input id="revest_esp_papelao_mm" type="number" step="0.1" value="2"></label>
+      <label>Vira do revestimento interno (cm) <input id="revest_vira_interno_cm" type="number" step="0.1" value="1.5"></label>
+      <label>Guarda - Comprimento (cm) <input id="guarda_comp" type="number" step="0.1" value="0"></label>
+      <label>Guarda - Largura (cm) <input id="guarda_larg" type="number" step="0.1" value="0"></label>
+      <label>Acréscimo Comprimento Revest. Extra 1 (cm) <input id="acr_comp_revest_ex1" type="number" step="0.1" value="5"></label>
+      <label>Acréscimo Largura Revest. Extra 1 (cm) <input id="acr_larg_revest_ex1" type="number" step="0.1" value="5"></label>
+      <label>Acréscimo Comprimento Revest. Extra 2 (cm) <input id="acr_comp_revest_ex2" type="number" step="0.1" value="5"></label>
+      <label>Acréscimo Largura Revest. Extra 2 (cm) <input id="acr_larg_revest_ex2" type="number" step="0.1" value="5"></label>
+    </div>
+    <h2>3️⃣ Quantidades por Caixa</h2>
+    <div class="bloco inputs">
+      <label>Qtd Tampa (por caixa) <input id="q_papel_tampa" type="number" value="1"></label>
+      <label>Qtd Guarda (por caixa) <input id="q_papel_guarda" type="number" value="1"></label>
+      <label>Qtd Revestimento Interno (por caixa) <input id="q_papel_int" type="number" value="1"></label>
+      <label>Qtd Revestimento Externo (por caixa) <input id="q_papel_ext" type="number" value="1"></label>
+      <label>Qtd Revest Extra 1 (por caixa) <input id="q_papel_ex1" type="number" value="1"></label>
+      <label>Qtd Revest Extra 2 (por caixa) <input id="q_papel_ex2" type="number" value="1"></label>
+    </div>
+    <div class="center" style="margin-top:8px;">
+      <button onclick="calcularRevestimento()">Calcular Revestimento</button>
+    </div>
+    <div id="revest_warnings" style="padding:10px; background:#fffbe6; border:1px solid #ffe58f; border-radius:6px; margin:10px 0; display:none; color:#9f6000;"></div>
+    <div id="resultadoRevest" style="margin-top:12px;"></div>
+    <div id="resultadoRevestTotal"></div>
+    <div id="revest_canvases"></div>
+    <div class="center" style="margin-top:12px;">
+      <button id="downloadRevestPDF" style="display:none;" onclick="gerarPDF('revest')">Baixar PDF - Revestimento</button>
+    </div>
+  </div>
+
+  <div id="content-preco" class="container" style="display:none;" aria-hidden="true">
+    <h2>💰 Cálculo de Preço</h2>
+    <div class="price-grid">
+      <div class="price-section">
+        <h3>Entradas automáticas (vêm da aba Desenhos)</h3>
+        <div><strong>Total de placas necessárias (papelão):</strong> <span id="price_total_placas">—</span></div>
+        <div><strong>Total de folhas necessárias (revest):</strong> <span id="price_total_folhas">—</span></div>
+        <div><strong>Número de caixas (produção):</strong> <span id="price_num_caixas">—</span></div>
+        <small class="note">Clique em "Atualizar dados" após gerar desenhos/revestimentos para puxar os valores atuais.</small>
+        <div style="margin-top:8px;"><button onclick="refreshPriceInputs()">Atualizar dados</button></div>
+      </div>
+      <div class="price-section">
+        <h3>Custos e parãmetros (preencha)</h3>
+        <label>Custo por placa de papelão (R$) <input id="cost_placa" type="number" step="0.01" value="12"></label>
+        <label>Custo por folha de revestimento (R$) <input id="cost_folha" type="number" step="0.01" value="8"></label>
+      </div>
+      <div class="price-section" style="grid-column: 1 / -1;">
+        <div style="display:flex; gap:12px;"><button onclick="calcularPreco()">Calcular Preço</button><button onclick="resetPriceOutputs()">Limpar Resultados</button></div>
+        <h3 style="margin-top:10px;">Resultados</h3>
+        <div class="price-output" id="price_output_area">
+          <div><strong>Custo total do projeto:</strong> R$ <span id="price_total_project">—</span></div>
+          <div><strong>Custo por unidade (por caixa):</strong> R$ <span id="price_unit_cost">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="content-ai-svg" class="container" style="display:none;" aria-hidden="true">
+    
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+  /********** utilitários **********/
+  function toNumber(id, fallback = 0) {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const v = parseFloat(el.value);
+    return isNaN(v) ? fallback : v;
+  }
+  function toInt(id, fallback = 0) {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const v = parseInt(el.value);
+    return isNaN(v) ? fallback : v;
+  }
+
+  // Garante que só a aba de desenhos aparece ao carregar
+  document.addEventListener('DOMContentLoaded', () => {
+    activateTabDesenhos();
+  });
+
+  // Tabs
+  const tabDesenhos = document.getElementById('tab-desenhos');
+  const tabRevestimento = document.getElementById('tab-revestimento');
+  const tabPreco = document.getElementById('tab-preco');
+  const tabAiSvg = document.getElementById('tab-ai-svg');
+  
+  const allTabs = [tabDesenhos, tabRevestimento, tabPreco, tabAiSvg];
+  const allContents = [
+    document.getElementById('content-desenhos'),
+    document.getElementById('content-revestimento'),
+    document.getElementById('content-preco'),
+    document.getElementById('content-ai-svg')
+  ];
+
+  function switchTab(activeTab, activeContent) {
+    allTabs.forEach(tab => tab.classList.remove('active'));
+    allContents.forEach(content => content.style.display = 'none');
+    activeTab.classList.add('active');
+    activeContent.style.display = '';
+  }
+
+  function activateTabDesenhos(){ 
+    switchTab(tabDesenhos, document.getElementById('content-desenhos'));
+  }
+  function activateTabRevestimento(){
+    switchTab(tabRevestimento, document.getElementById('content-revestimento'));
+    document.getElementById('revest_info_comp').innerText = toNumber('caixa_comp', 0);
+    document.getElementById('revest_info_larg').innerText = toNumber('caixa_larg', 0);
+    document.getElementById('revest_info_alt').innerText = toNumber('caixa_alt', 0);
+  }
+  function activateTabPreco(){ 
+    switchTab(tabPreco, document.getElementById('content-preco'));
+  }
+  function activateTabAiSvg(){ 
+    switchTab(tabAiSvg, document.getElementById('content-ai-svg'));
+  }
+  
+  tabDesenhos.addEventListener('click', activateTabDesenhos);
+  tabRevestimento.addEventListener('click', activateTabRevestimento);
+  tabPreco.addEventListener('click', activateTabPreco);
+  tabAiSvg.addEventListener('click', activateTabAiSvg);
+
+
+  /********** Caixa Imã Fields Logic **********/
+  const imaSelect = document.getElementById('Caixa_imã');
+  const blocoMedidasIma = document.getElementById('bloco_ima_medidas');
+  const lblQIma = document.getElementById('lbl_q_ima');
+
+  function toggleImaFields() {
+      const show = imaSelect.value === 'sim';
+      blocoMedidasIma.style.display = show ? 'block' : 'none';
+      lblQIma.style.display = show ? 'flex' : 'none';
+  }
+  imaSelect.addEventListener('change', toggleImaFields);
+  
+  /********** Tampa Solta Fields Logic **********/
+  const tampaSoltaSelect = document.getElementById('Caixa_tampa_solta');
+  const blocoMedidasTampa = document.getElementById('bloco_tampa_solta_medidas');
+  const lblQTopo = document.getElementById('lbl_q_tampa_solta_topo');
+  const lblQLat1 = document.getElementById('lbl_q_tampa_solta_lat1');
+  const lblQLat2 = document.getElementById('lbl_q_tampa_solta_lat2');
+  const lblTampa = document.getElementById('lbl_tampa');
+  const lblLombada = document.getElementById('lbl_lombada');
+
+  function toggleTampaSoltaFields() {
+      const show = tampaSoltaSelect.value === 'sim';
+      blocoMedidasTampa.style.display = show ? 'block' : 'none';
+      lblQTopo.style.display = show ? 'flex' : 'none';
+      lblQLat1.style.display = show ? 'flex' : 'none';
+      lblQLat2.style.display = show ? 'flex' : 'none';
+      lblTampa.style.display = show ? 'none' : 'flex';
+      lblLombada.style.display = show ? 'none' : 'flex';
+  }
+  tampaSoltaSelect.addEventListener('change', toggleTampaSoltaFields);
+  
+  // Call on load
+  toggleImaFields();
+  toggleTampaSoltaFields();
+
+  /********** Canvas helpers (responsivo + hiDPI backing) **********/
+  const HI_RES_FACTOR = 4;
+  const VISUAL_SCALE = 0.8;
+
+  function createResponsiveCanvas(wrapper, tipo='papelao'){
+    const DPR = window.devicePixelRatio || 1;
+    const aspectPapelao = 794 / 1123;
+    const aspectRevest = 560 / 800;
+    const aspect = (tipo === 'papelao') ? aspectPapelao : aspectRevest;
+    const isDesktop = window.innerWidth >= 900;
+    const cssWidth = isDesktop ? 1123 : Math.max(200, wrapper.clientWidth || document.body.clientWidth || 320);
+    const cssHeight = Math.round(cssWidth * aspect);
+    const visualWidth = Math.round(cssWidth * VISUAL_SCALE);
+    const visualHeight = Math.round(cssHeight * VISUAL_SCALE);
+    const canvas = document.createElement('canvas');
+    canvas.style.width = visualWidth + 'px';
+    canvas.style.height = visualHeight + 'px';
+    const backingRatio = DPR * HI_RES_FACTOR * VISUAL_SCALE;
+    canvas.width = Math.round(cssWidth * backingRatio);
+    canvas.height = Math.round(cssHeight * backingRatio);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(backingRatio, 0, 0, backingRatio, 0, 0);
+    canvas._cssWidth = cssWidth;
+    canvas._cssHeight = cssHeight;
+    canvas._DPR = DPR;
+    canvas._backingRatio = backingRatio;
+    canvas._tipo = tipo;
+    return canvas;
+  }
+
+  function prepareCanvasForSheet(canvas, sheetWcm, sheetHcm, drawInside){
+    const ctx = canvas.getContext('2d');
+    const backingRatio = canvas._backingRatio || (window.devicePixelRatio || 1);
+    const cssW = canvas._cssWidth || (canvas.width / backingRatio);
+    const cssH = canvas._cssHeight || (canvas.height / backingRatio);
+    const margin = 20;
+    const availableW_css = cssW - margin*2;
+    const availableH_css = cssH - margin*2;
+    const scale_css = Math.max(0.01, Math.min(availableW_css / sheetWcm, availableH_css / sheetHcm));
+    const sheetWpx_css = sheetWcm * scale_css;
+    const sheetHpx_css = sheetHcm * scale_css;
+    const offsetX_css = margin + Math.max(0, (availableW_css - sheetWpx_css)/2);
+    const offsetY_css = margin + Math.max(0, (availableH_css - sheetHpx_css)/2);
+
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0, canvas.width, canvas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0,0, canvas.width, canvas.height);
+    ctx.restore();
+
+    const scale = scale_css * backingRatio;
+    const sheetWpx = Math.round(sheetWpx_css * backingRatio);
+    const sheetHpx = Math.round(sheetHpx_css * backingRatio);
+    const offsetX = Math.round(offsetX_css * backingRatio);
+    const offsetY = Math.round(offsetY_css * backingRatio);
+
+    ctx.save();
+    ctx.fillStyle = "#e7e7e7";
+    ctx.strokeStyle = "#cfcfcf";
+    ctx.lineWidth = 1 / backingRatio;
+    ctx.fillRect(offsetX_css, offsetY_css, sheetWpx_css, sheetHpx_css);
+    ctx.strokeRect(offsetX_css, offsetY_css, sheetWpx_css, sheetHpx_css);
+    ctx.restore();
+
+    drawInside(ctx, scale, Math.round(offsetX_css * backingRatio), Math.round(offsetY_css * backingRatio), Math.round(sheetWpx_css * backingRatio), Math.round(sheetHpx_css * backingRatio), offsetX_css, offsetY_css, scale_css);
+    return { ctx, scale, offsetX, offsetY, sheetWpx, sheetHpx, offsetX_css, offsetY_css, scale_css };
+  }
+
+  window.addEventListener('resize', ()=>{ setTimeout(redrawAllCanvases, 200); });
+
+  function drawPapelaoPlacaOnCanvas(canvas, meta) {
+      if (!meta) return;
+      prepareCanvasForSheet(canvas, meta.sheetWcm, meta.sheetHcm, (ctx, scale, offX, offY, sheetWpx, sheetHpx, offX_css, offY_css, scale_css) => {
+          meta.placaPieces.forEach(p => {
+              const x_css = offX_css + (p.x * scale_css);
+              const y_css = offY_css + (p.y * scale_css);
+              const w_css = p.w * scale_css;
+              const h_css = p.h * scale_css;
+              
+              ctx.save();
+              ctx.fillStyle = p.cor || '#ccc';
+              ctx.fillRect(x_css, y_css, w_css, h_css);
+              
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = Math.max(3, 2 * (window.devicePixelRatio || 1)) / (canvas._backingRatio || 1);
+              ctx.strokeRect(x_css, y_css, w_css, h_css);
+              
+              ctx.strokeStyle = "#888";
+              ctx.lineWidth = 0.6 / (canvas._backingRatio || 1);
+              ctx.strokeRect(x_css, y_css, w_css, h_css);
+              ctx.restore(); 
+
+              if (p.vinco_alt && p.vinco_alt > 0) {
+                  const inset_css = p.vinco_alt * scale_css;
+                  ctx.save();
+                  ctx.strokeStyle = "#444444";
+                  ctx.lineWidth = 0.8 / (canvas._backingRatio || 1);
+                  ctx.setLineDash([4 / (canvas._backingRatio || 1), 2 / (canvas._backingRatio || 1)]);
+
+                  ctx.beginPath();
+                  ctx.moveTo(x_css + inset_css, y_css);
+                  ctx.lineTo(x_css + inset_css, y_css + h_css);
+                  ctx.moveTo(x_css + w_css - inset_css, y_css);
+                  ctx.lineTo(x_css + w_css - inset_css, y_css + h_css);
+                  ctx.stroke();
+
+                  ctx.beginPath();
+                  ctx.moveTo(x_css, y_css + inset_css);
+                  ctx.lineTo(x_css + w_css, y_css + inset_css);
+                  ctx.moveTo(x_css, y_css + h_css - inset_css);
+                  ctx.lineTo(x_css + w_css, y_css + h_css - inset_css);
+                  ctx.stroke();
+                  
+                  ctx.restore();
+              }
+
+              ctx.save();
+              ctx.translate(x_css + w_css / 2, y_css + h_css / 2);
+              const rot = (p.rot === 1) ? Math.PI / 2 : 0;
+              ctx.rotate(rot);
+              let fontSize = 12;
+              ctx.font = `${fontSize}px Arial`;
+              const text = `${p.nome} (${p.nominalW.toFixed(1)}x${p.nominalH.toFixed(1)} cm)`;
+              let textWidth = ctx.measureText(text).width;
+              const availableWidth = (rot === 0) ? (w_css - 6) : (h_css - 6);
+              while (textWidth > availableWidth && fontSize > 6) {
+                  fontSize--;
+                  ctx.font = `${fontSize}px Arial`;
+                  textWidth = ctx.measureText(text).width;
+              }
+              ctx.fillStyle = "#000";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(text, 0, 0);
+              ctx.restore();
+          });
+      });
+  }
+
+
+  function redrawAllCanvases(){
+    document.querySelectorAll('#canvases .canvas-wrap').forEach(wrapper=>{
+      const meta = wrapper._meta;
+      if(!meta) return;
+      const existing = wrapper.querySelector('canvas');
+      if(existing) existing.remove();
+      const canvas = createResponsiveCanvas(wrapper, 'papelao');
+      wrapper.insertBefore(canvas, wrapper.querySelector('.legend'));
+      drawPapelaoPlacaOnCanvas(canvas, meta);
+    });
+    document.querySelectorAll('#revest_canvases .canvas-wrap').forEach(wrapper=>{
+      const meta = wrapper._meta;
+      if(!meta) return;
+      const existing = wrapper.querySelector('canvas');
+      if(existing) existing.remove();
+      const canvas = createResponsiveCanvas(wrapper, 'revest');
+      wrapper.insertBefore(canvas, wrapper.querySelector('.legend'));
+      prepareCanvasForSheet(canvas, meta.sheetWcm, meta.sheetHcm, (ctx, scale, offX, offY, sheetWpx, sheetHpx, offX_css, offY_css, scale_css) => {
+        meta.placaPieces.forEach(p=>{
+          const x_css = offX_css + (p.x * scale_css);
+          const y_css = offY_css + (p.y * scale_css);
+          const w_css = p.w * scale_css;
+          const h_css = p.h * scale_css;
+          ctx.save();
+          ctx.fillStyle = p.cor || '#2ec4b6';
+          ctx.fillRect(x_css, y_css, w_css, h_css);
+          ctx.strokeStyle = '#cfcfcf';
+          ctx.lineWidth = 1 / (canvas._backingRatio || 1);
+          ctx.strokeRect(x_css, y_css, w_css, h_css);
+          ctx.translate(x_css + w_css/2, y_css + h_css/2);
+          const rot = (p.rot === 1) ? Math.PI/2 : 0;
+          ctx.rotate(rot);
+          let fontSize = 11; ctx.font = `${fontSize}px Arial`;
+          const text = `${p.nome} (${p.nominalW.toFixed(1)}x${p.nominalH.toFixed(1)} cm)`;
+          let textWidth = ctx.measureText(text).width;
+          const availableWidth = (rot === 0) ? (w_css - 6) : (h_css - 6);
+          while(textWidth > availableWidth && fontSize > 6){ fontSize--; ctx.font = `${fontSize}px Arial`; textWidth = ctx.measureText(text).width; }
+          ctx.fillStyle = "#000";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
+        });
+      });
+    });
+  }
+
+    function packPieces(sheetW, sheetH, types, strategy) {
+        const allPieces = [];
+        types.forEach(type => {
+            for (let i = 0; i < type.total; i++) {
+                allPieces.push({ ...type });
+            }
+        });
+        const oversizedPieces = [];
+        const packablePieces = [];
+        allPieces.forEach(p => {
+            const fitsNormally = p.w <= sheetW && p.h <= sheetH;
+            const fitsRotated = p.h <= sheetW && p.w <= sheetH;
+            if (!fitsNormally && !fitsRotated) {
+                oversizedPieces.push(p);
+            } else {
+                packablePieces.push(p);
+            }
+        });
+        packablePieces.sort((a, b) => (b.w * b.h) - (a.w * a.h));
+        const placas = [];
+        let remainingPieces = [...packablePieces];
+        while (remainingPieces.length > 0) {
+            const newPlaca = { pecas: [] };
+            let piecesToTryOnSheet = [...remainingPieces];
+            while (true) {
+                let bestFit = null;
+                let bestPiece = null;
+                let bestPieceIndex = -1;
+                for (let i = 0; i < piecesToTryOnSheet.length; i++) {
+                    const piece = piecesToTryOnSheet[i];
+                    const position = findPositionForPiece(piece, newPlaca.pecas, sheetW, sheetH, strategy);
+                    if (position) {
+                        const score = position.y * sheetW + position.x;
+                        if (bestFit === null || score < bestFit.score) {
+                            bestFit = { ...position, score };
+                            bestPiece = piece;
+                            bestPieceIndex = i;
+                        }
+                    }
+                }
+                if (bestFit) {
+                    piecesToTryOnSheet.splice(bestPieceIndex, 1);
+                    newPlaca.pecas.push({
+                        ...bestPiece,
+                        x: bestFit.x, y: bestFit.y,
+                        w: bestFit.w, h: bestFit.h,
+                        rot: bestFit.rotated ? 1 : 0,
+                        nominalW: bestPiece.w, nominalH: bestPiece.h
+                    });
+                } else { break; }
+            }
+            if (newPlaca.pecas.length > 0) {
+                placas.push(newPlaca);
+                const placedIdentifiers = newPlaca.pecas.map(p => `${p.nome}-${p.nominalW.toFixed(2)}-${p.nominalH.toFixed(2)}`);
+                remainingPieces = remainingPieces.filter(p => {
+                    const identifier = `${p.nome}-${p.w.toFixed(2)}-${p.h.toFixed(2)}`;
+                    const index = placedIdentifiers.indexOf(identifier);
+                    if (index > -1) {
+                        placedIdentifiers.splice(index, 1);
+                        return false;
+                    }
+                    return true;
+                });
+            } else { break; }
+        }
+        const totalPlacedCount = placas.reduce((acc, p) => acc + p.pecas.length, 0);
+        const oversizedSummary = {};
+        oversizedPieces.forEach(p => {
+            const key = `${p.nome}_${p.w.toFixed(1)}x${p.h.toFixed(1)}`;
+            if (!oversizedSummary[key]) oversizedSummary[key] = { nome: p.nome, w: p.w, h: p.h, count: 0 };
+            oversizedSummary[key].count++;
+        });
+        const unplacedSummary = {};
+        remainingPieces.forEach(p => {
+            const key = `${p.nome}_${p.w.toFixed(1)}x${p.h.toFixed(1)}`;
+            if (!unplacedSummary[key]) unplacedSummary[key] = { nome: p.nome, w: p.w, h: p.h, count: 0 };
+            unplacedSummary[key].count++;
+        });
+        return { placas, sheetW, sheetH, totalPlaced: totalPlacedCount, oversizedSummary, unplacedSummary };
+    }
+
+    function findPositionForPiece(piece, existingPieces, sheetW, sheetH, strategy = 'compact') {
+        let bestNormalFit = null;
+        let bestRotatedFit = null;
+        const potentialPositions = [{ x: 0, y: 0 }];
+        existingPieces.forEach(p => {
+            potentialPositions.push({ x: p.x + p.w, y: p.y });
+            potentialPositions.push({ x: p.x, y: p.y + p.h });
+        });
+        const uniquePositions = potentialPositions.filter((pos, index, self) =>
+            index === self.findIndex((t) => (t.x === pos.x && t.y === pos.y))
+        );
+        for (const pos of uniquePositions) {
+            if (canPlace(piece.w, piece.h, pos.x, pos.y, existingPieces, sheetW, sheetH)) {
+                const score = pos.y * sheetW + pos.x;
+                if (bestNormalFit === null || score < bestNormalFit.score) {
+                    bestNormalFit = { x: pos.x, y: pos.y, score: score };
+                }
+            }
+        }
+        for (const pos of uniquePositions) {
+            if (canPlace(piece.h, piece.w, pos.x, pos.y, existingPieces, sheetW, sheetH)) {
+                const score = pos.y * sheetW + pos.x;
+                if (bestRotatedFit === null || score < bestRotatedFit.score) {
+                    bestRotatedFit = { x: pos.x, y: pos.y, score: score };
+                }
+            }
+        }
+        const normalPossible = bestNormalFit !== null;
+        const rotatedPossible = bestRotatedFit !== null;
+        if (normalPossible && rotatedPossible) {
+            if (bestNormalFit.score === bestRotatedFit.score) {
+                const gapNormal = sheetW - (bestNormalFit.x + piece.w);
+                const gapRotated = sheetW - (bestRotatedFit.x + piece.h);
+                if (strategy === 'side_by_side') {
+                    if (gapNormal >= gapRotated) return { ...bestNormalFit, w: piece.w, h: piece.h, rotated: false };
+                    else return { ...bestRotatedFit, w: piece.h, h: piece.w, rotated: true };
+                } else {
+                    if (gapNormal <= gapRotated) return { ...bestNormalFit, w: piece.w, h: piece.h, rotated: false };
+                    else return { ...bestRotatedFit, w: piece.h, h: piece.w, rotated: true };
+                }
+            } else if (bestNormalFit.score < bestRotatedFit.score) {
+                return { ...bestNormalFit, w: piece.w, h: piece.h, rotated: false };
+            } else {
+                return { ...bestRotatedFit, w: piece.h, h: piece.w, rotated: true };
+            }
+        } else if (normalPossible) {
+            return { ...bestNormalFit, w: piece.w, h: piece.h, rotated: false };
+        } else if (rotatedPossible) {
+            return { ...bestRotatedFit, w: piece.h, h: piece.w, rotated: true };
+        }
+        return null;
+    }
+
+    function canPlace(pieceW, pieceH, x, y, existingPieces, sheetW, sheetH) {
+        const tolerance = 0.01;
+        if (x < 0 || y < 0 || x + pieceW > sheetW + tolerance || y + pieceH > sheetH + tolerance) return false;
+        for (const p of existingPieces) {
+            if (x < p.x + p.w - tolerance && x + pieceW > p.x + tolerance && y < p.y + p.h - tolerance && y + pieceH > p.y + tolerance) return false;
+        }
+        return true;
+    }
+
+    function packPiecesOneTypePerSheet(sheetW, sheetH, types) {
+        const placas = [];
+        const oversizedSummary = {};
+        let totalPlacedCount = 0;
+
+        for (const type of types) {
+            const fitsNormally = type.w <= sheetW && type.h <= sheetH;
+            const fitsRotated = type.h <= sheetW && type.w <= sheetH;
+
+            if (!fitsNormally && !fitsRotated) {
+                const key = `${type.nome}_${type.w.toFixed(1)}x${type.h.toFixed(1)}`;
+                if (!oversizedSummary[key]) oversizedSummary[key] = { nome: type.nome, w: type.w, h: type.h, count: 0 };
+                oversizedSummary[key].count += type.total;
+                continue;
+            }
+
+            let piecesPerSheet = 0;
+            let useRotation = false;
+            let pieceW = type.w;
+            let pieceH = type.h;
+
+            const countNormal = fitsNormally ? Math.floor(sheetW / type.w) * Math.floor(sheetH / type.h) : 0;
+            const countRotated = fitsRotated ? Math.floor(sheetW / type.h) * Math.floor(sheetH / type.w) : 0;
+
+            if (countRotated > countNormal) {
+                piecesPerSheet = countRotated;
+                useRotation = true;
+                pieceW = type.h;
+                pieceH = type.w;
+            } else {
+                piecesPerSheet = countNormal;
+                useRotation = false;
+                pieceW = type.w;
+                pieceH = type.h;
+            }
+
+            if (piecesPerSheet === 0) continue;
+
+            const numSheets = Math.ceil(type.total / piecesPerSheet);
+            let piecesRemaining = type.total;
+
+            for (let i = 0; i < numSheets; i++) {
+                const newPlaca = { pecas: [] };
+                const piecesForThisSheet = Math.min(piecesRemaining, piecesPerSheet);
+                let currentPieces = 0;
+
+                for (let y = 0; y < sheetH && currentPieces < piecesForThisSheet; y += pieceH) {
+                    for (let x = 0; x < sheetW && currentPieces < piecesForThisSheet; x += pieceW) {
+                        if (x + pieceW <= sheetW + 0.01 && y + pieceH <= sheetH + 0.01) {
+                            newPlaca.pecas.push({
+                                ...type,
+                                x: x, y: y,
+                                w: pieceW, h: pieceH,
+                                rot: useRotation ? 1 : 0,
+                                nominalW: type.w, nominalH: type.h
+                            });
+                            currentPieces++;
+                        }
+                    }
+                }
+                placas.push(newPlaca);
+                piecesRemaining -= piecesForThisSheet;
+                totalPlacedCount += piecesForThisSheet;
+            }
+        }
+        return { placas, sheetW, sheetH, totalPlaced: totalPlacedCount, oversizedSummary, unplacedSummary: {} };
+    }
+
+  window.lastPaperResults = { totalPlacas:0, items:[], types:[] };
+  function gerar(){
+    const corteVinco = document.getElementById('caixa_corte_vinco').value === 'sim';
+    const tampaSolta = document.getElementById('Caixa_tampa_solta').value === 'sim';
+    const isIma = document.getElementById('Caixa_imã').value === 'sim';
+    const numCaixas = toInt('numCaixas', 0);
+    const alturaPlaca = toNumber('alturaPlaca', 0);
+    const larguraPlaca = toNumber('larguraPlaca', 0);
+    const comp = toNumber('caixa_comp', 0);
+    const larg = toNumber('caixa_larg', 0);
+    const alt = toNumber('caixa_alt', 0);
+    const esp_mm = toNumber('espessura', 0);
+    const esp = esp_mm / 10.0;
+    const acrComp = toNumber('acr_comp_tampa', 0);
+    const acrLarg = toNumber('acr_larg_tampa', 0);
+    const tipoCompensacao = document.getElementById('compensar_espessura').value;
+    let compensacao_lat1 = 0;
+    let compensacao_lat2 = 0;
+    if (tipoCompensacao === 'comprimento') compensacao_lat1 = 2 * esp;
+    else if (tipoCompensacao === 'largura') compensacao_lat2 = 2 * esp;
+    const extra1_nome = document.getElementById('extra1_nome').value || 'Peça Extra 1';
+    const extra2_nome = document.getElementById('extra2_nome').value || 'Peça Extra 2';
+    const extra1_comp = toNumber('extra1_comp', 0);
+    const extra1_larg = toNumber('extra1_larg', 0);
+    const extra2_comp = toNumber('extra2_comp', 0);
+    const extra2_larg = toNumber('extra2_larg', 0);
+    const qtd = { Fundo: toInt('q_fundo',0), Tampa: toInt('q_tampa',0), "Lateral 1": toInt('q_lat1',0), "Lateral 2": toInt('q_lat2',0), Lombada: toInt('q_lombada',0), "Peça Imã": toInt('q_ima',0), [extra1_nome]: toInt('q_extra1',0), [extra2_nome]: toInt('q_extra2',0) };
+    const cores = { "Fundo": "#fcbf49", "Tampa": "#d8a48f", "Lateral 1": "#81b29a", "Lateral 2": "#e07a5f", "Lombada": "#c9ada7", "Peça Imã": "#6d6875", "Caixa Planificada": "#fcbf49" };
+    cores[extra1_nome] = "#a5a58d";
+    cores[extra2_nome] = "#3d405b";
+    
+    let types = [];
+
+    if (corteVinco) {
+        const total_w = alt * 2 + comp;
+        const total_h = alt * 2 + larg;
+        types.push({
+            nome: "Caixa Planificada",
+            w: total_w, h: total_h,
+            total: (qtd["Fundo"] || 0) * numCaixas,
+            cor: cores["Caixa Planificada"],
+            vinco_alt: alt,
+            plan_details: {
+                base_w: comp,
+                base_h: larg,
+                lat1_w: comp + compensacao_lat1,
+                lat2_w: larg + compensacao_lat2
+            }
+        });
+    } else {
+        types.push(
+            { nome: "Fundo", w: comp, h: larg, total: (qtd["Fundo"] || 0) * numCaixas, cor: cores["Fundo"] },
+            { nome: "Lateral 1", w: comp + compensacao_lat1, h: alt, total: (qtd["Lateral 1"] || 0) * numCaixas, cor: cores["Lateral 1"] },
+            { nome: "Lateral 2", w: larg + compensacao_lat2, h: alt, total: (qtd["Lateral 2"] || 0) * numCaixas, cor: cores["Lateral 2"] }
+        );
+    }
+    
+    types.push(
+      { nome: "Lombada", w: comp + acrComp, h: alt, total: tampaSolta ? 0 : ((qtd["Lombada"]||0) * numCaixas), cor: cores["Lombada"] },
+      { nome: extra1_nome, w: extra1_comp, h: extra1_larg, total: (qtd[extra1_nome]||0) * numCaixas, cor: cores[extra1_nome] },
+      { nome: extra2_nome, w: extra2_comp, h: extra2_larg, total: (qtd[extra2_nome]||0) * numCaixas, cor: cores[extra2_nome] }
+    );
+
+    if (isIma) {
+        const tampa_real_comp = comp + acrComp;
+        const ima_larg = toNumber('ima_larg', 0);
+        const q_ima = toInt('q_ima', 0);
+        if (q_ima > 0 && tampa_real_comp > 0 && ima_larg > 0) types.push({ nome: "Peça Imã", w: tampa_real_comp, h: ima_larg, total: q_ima * numCaixas, cor: cores["Peça Imã"] });
+    }
+
+    if (tampaSolta) {
+        const ts_comp = toNumber('tampa_solta_comp',0);
+        const ts_larg = toNumber('tampa_solta_larg',0);
+        const ts_alt = toNumber('tampa_solta_alt',0);
+        const tampaCorteVinco = corteVinco; // Assume tampa usa mesma lógica
+        const qtd_ts_topo = toInt('q_tampa_solta_topo',0);
+        const qtd_ts_lat1 = toInt('q_tampa_solta_lat1',0);
+        const qtd_ts_lat2 = toInt('q_tampa_solta_lat2',0);
+        cores["Topo Tampa Solta"] = "#f28482";
+        cores["Lat 1 Tampa Solta"] = "#f6bd60";
+        cores["Lat 2 Tampa Solta"] = "#f5cac3";
+
+        if (tampaCorteVinco) {
+            types.push({
+                nome: "Tampa Planificada",
+                w: ts_alt * 2 + ts_comp, h: ts_alt * 2 + ts_larg,
+                total: qtd_ts_topo * numCaixas, cor: cores["Topo Tampa Solta"],
+                vinco_alt: ts_alt,
+                plan_details: {
+                    base_w: ts_comp, base_h: ts_larg,
+                    lat1_w: ts_comp + compensacao_lat1,
+                    lat2_w: ts_larg + compensacao_lat2
+                }
+            });
+        } else {
+            types.push(
+                { nome: "Topo Tampa Solta", w: ts_comp, h: ts_larg, total: qtd_ts_topo * numCaixas, cor: cores["Topo Tampa Solta"]},
+                { nome: "Lat 1 Tampa Solta", w: ts_comp + compensacao_lat1, h: ts_alt, total: qtd_ts_lat1 * numCaixas, cor: cores["Lat 1 Tampa Solta"] },
+                { nome: "Lat 2 Tampa Solta", w: ts_larg + compensacao_lat2, h: ts_alt, total: qtd_ts_lat2 * numCaixas, cor: cores["Lat 2 Tampa Solta"] }
+            );
+        }
+    } else {
+        types.push({ nome: "Tampa", w: comp + acrComp, h: larg + acrLarg, total: (qtd["Tampa"]||0) * numCaixas, cor: cores["Tampa"] });
+    }
+
+    types = types.filter(t=> t.total>0 && t.w>0 && t.h>0);
+
+    let packResult;
+    const packingMode = document.getElementById('packing_mode').value;
+    if (packingMode === 'one_type_per_sheet') {
+        packResult = packPiecesOneTypePerSheet(larguraPlaca, alturaPlaca, types);
+    } else {
+        const strategy = document.getElementById('packing_strategy').value;
+        packResult = packPieces(larguraPlaca, alturaPlaca, types, strategy);
+    }
+
+    const warningsDiv = document.getElementById('papelao_warnings');
+    warningsDiv.innerHTML = '';
+    let hasWarnings = false;
+    const oversizedKeys = Object.keys(packResult.oversizedSummary);
+    if (oversizedKeys.length > 0) {
+        hasWarnings = true;
+        let warningHTML = '<strong>Atenção: As seguintes peças são maiores que a placa de papelão e não puderam ser incluídas:</strong><ul>';
+        oversizedKeys.forEach(key => {
+            const piece = packResult.oversizedSummary[key];
+            warningHTML += `<li>${piece.count}x ${piece.nome} (${piece.w.toFixed(1)} x ${piece.h.toFixed(1)} cm)</li>`;
+        });
+        warningHTML += '</ul>';
+        warningsDiv.innerHTML += warningHTML;
+    }
+    const unplacedKeys = Object.keys(packResult.unplacedSummary);
+    if (unplacedKeys.length > 0) {
+        hasWarnings = true;
+        let warningHTML = '<strong>Aviso: As seguintes peças não couberam nas placas por falta de espaço:</strong><ul>';
+        unplacedKeys.forEach(key => {
+            const piece = packResult.unplacedSummary[key];
+            warningHTML += `<li>${piece.count}x ${piece.nome} (${piece.w.toFixed(1)} x ${piece.h.toFixed(1)} cm)</li>`;
+        });
+        warningHTML += '</ul>';
+        warningsDiv.innerHTML += warningHTML;
+    }
+    warningsDiv.style.display = hasWarnings ? 'block' : 'none';
+    const canvasesDiv = document.getElementById('canvases');
+    canvasesDiv.innerHTML = '';
+    const groupedPlacas = {};
+    packResult.placas.forEach(placa => {
+        const sortedPieces = [...placa.pecas].sort((a, b) => a.y - b.y || a.x - b.x);
+        const signature = sortedPieces.map(p => `${p.nome}_${p.x.toFixed(2)}_${p.y.toFixed(2)}_${p.w.toFixed(2)}_${p.h.toFixed(2)}`).join('|');
+        if (groupedPlacas[signature]) groupedPlacas[signature].count++;
+        else groupedPlacas[signature] = { placaData: placa, count: 1 };
+    });
+    Object.values(groupedPlacas).forEach((group, idx) => {
+        const placa = group.placaData;
+        const canvasWrap = document.createElement('div');
+        canvasWrap.className = 'canvas-wrap';
+        canvasWrap._meta = { placaPieces: placa.pecas, sheetWcm: packResult.sheetW, sheetHcm: packResult.sheetH, pieceDefs: {}, tipo:'papelao' };
+        const canvas = createResponsiveCanvas(canvasWrap, 'papelao');
+        canvasWrap.appendChild(canvas);
+        const legend = document.createElement('div');
+        legend.className = 'legend';
+        const counts = {};
+        placa.pecas.forEach(p => counts[p.nome] = (counts[p.nome]||0) + 1);
+        let legendHtml = `<strong>Plano de Corte ${idx+1} (Cortar x${group.count})</strong><br/>`;
+        Object.keys(counts).forEach(name => {
+            const p = placa.pecas.find(pp => pp.nome === name);
+            const w = p ? p.nominalW.toFixed(1) : '—';
+            const h = p ? p.nominalH.toFixed(1) : '—';
+            const cor = p ? p.cor : '#999';
+            legendHtml += `<div class="legend-item"><span class="color-box" style="background:${cor}"></span><span>${name} — ${w} x ${h} cm (${counts[name]})</span></div>`;
+        });
+        legend.innerHTML = legendHtml;
+        canvasWrap.appendChild(legend);
+        canvasesDiv.appendChild(canvasWrap);
+        requestAnimationFrame(()=>{ drawPapelaoPlacaOnCanvas(canvas, canvasWrap._meta); });
+    });
+    document.getElementById('resultadoTotal').innerText = `Total de placas necessárias para o projeto: ${packResult.placas.length} (peças colocadas: ${packResult.totalPlaced})`;
+    const hasCanvases = document.querySelectorAll('#canvases canvas').length > 0;
+    document.getElementById('downloadPDF').style.display = hasCanvases ? 'inline-block' : 'none';
+    document.getElementById('downloadSVG').style.display = hasCanvases ? 'inline-block' : 'none';
+    window.lastPaperResults = { totalPlacas: packResult.placas.length, items: [], numCaixas: numCaixas, packResult, types: types };
+  }
+
+  async function gerarPDF(tipo){
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    let wrappers = tipo === 'papelao' ? document.querySelectorAll('#canvases .canvas-wrap') : document.querySelectorAll('#revest_canvases .canvas-wrap');
+    const canvases = Array.from(wrappers).map(w=> w.querySelector('canvas')).filter(Boolean);
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    for(let i=0;i<canvases.length;i++){
+      if(i>0) pdf.addPage();
+      const canvas = canvases[i];
+      const wrapper = wrappers[i];
+      let imgCanvas = document.createElement('canvas');
+      imgCanvas.width = canvas.width;
+      imgCanvas.height = canvas.height;
+      imgCanvas.getContext('2d').drawImage(canvas, 0, 0);
+      const imgData = imgCanvas.toDataURL('image/png', 1.0);
+      const ratio = Math.min((pageWidth * 0.9) / imgCanvas.width, (pageHeight * 0.75) / imgCanvas.height);
+      const displayW = imgCanvas.width * ratio;
+      const displayH = imgCanvas.height * ratio;
+      pdf.addImage(imgData, 'PNG', (pageWidth - displayW)/2, 30, displayW, displayH);
+      const legendEl = wrapper.querySelector('.legend');
+      const lines = (legendEl ? legendEl.innerText || legendEl.textContent || '' : '').split('\n').map(s=>s.trim()).filter(Boolean);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(11);
+      let textY = 30 + displayH + 12;
+      lines.forEach(line=>{ pdf.text(line, 40, textY); textY += 12; });
+    }
+    pdf.save(tipo === 'papelao' ? 'placas_papelao_otimizadas.pdf' : 'placas_revest_otimizadas.pdf');
+  }
+
+    async function gerarSVG() {
+        const { packResult } = window.lastPaperResults;
+        if (!packResult || !packResult.placas || packResult.placas.length === 0) {
+            alert("Por favor, gere os desenhos do papelão primeiro.");
+            return;
+        }
+        if (typeof JSZip === 'undefined') {
+            alert("Erro: A biblioteca de zipping não foi carregada.");
+            return;
+        }
+
+        const zip = new JSZip();
+        
+        const groupedPlacas = {};
+        packResult.placas.forEach(placa => {
+            const signature = [...placa.pecas].sort((a,b)=>a.y-b.y||a.x-b.x).map(p => `${p.nome}_${p.x.toFixed(2)}_${p.y.toFixed(2)}_${p.w.toFixed(2)}_${p.h.toFixed(2)}`).join('|');
+            if (groupedPlacas[signature]) {
+                groupedPlacas[signature].count++;
+            } else {
+                groupedPlacas[signature] = { placaData: placa, count: 1 };
+            }
+        });
+
+        Object.values(groupedPlacas).forEach((group, idx) => {
+            const placa = group.placaData;
+            const sheetW_mm = packResult.sheetW * 10;
+            const sheetH_mm = packResult.sheetH * 10;
+            let svgContent = `<svg width="${sheetW_mm}mm" height="${sheetH_mm}mm" viewBox="0 0 ${sheetW_mm} ${sheetH_mm}" xmlns="http://www.w3.org/2000/svg" version="1.1">\n`;
+            // Adiciona um contorno para a placa de papelão
+            svgContent += `  <rect x="0" y="0" width="100%" height="100%" fill="none" stroke="#cccccc" stroke-width="0.2"/>\n`;
+
+            placa.pecas.forEach(p => {
+                const x_offset_mm = p.x * 10;
+                const y_offset_mm = p.y * 10;
+
+                if (p.plan_details && p.vinco_alt > 0) {
+                    // --- Peça de Corte e Vinco ---
+                    const isRotated = p.rot === 1;
+                    const d = p.plan_details;
+                    const total_w_mm = p.w * 10;
+                    const total_h_mm = p.h * 10;
+                    const flap_mm = (p.vinco_alt || 0) * 10;
+
+                    const base_w_mm = isRotated ? (d.base_h * 10) : (d.base_w * 10);
+                    const base_h_mm = isRotated ? (d.base_w * 10) : (d.base_h * 10);
+                    
+                    // Lógica corrigida para compensação
+                    // Top/Bottom flaps (na horizontal) usam a medida do comprimento da base (comp), que é `lat1_w`
+                    // Left/Right flaps (na vertical) usam a medida da largura da base (larg), que é `lat2_w`
+                    const top_bottom_flap_width_mm = isRotated ? (d.lat2_w * 10) : (d.lat1_w * 10);
+                    const left_right_flap_width_mm = isRotated ? (d.lat1_w * 10) : (d.lat2_w * 10);
+                    
+                    const ear_offset_top_bottom = (top_bottom_flap_width_mm - base_w_mm) / 2;
+                    const ear_offset_left_right = (left_right_flap_width_mm - base_h_mm) / 2;
+                    
+                    const strokeRed = `fill="none" stroke="#FF0000" stroke-width="0.1"`;
+                    const baseX = x_offset_mm + flap_mm;
+                    const baseY = y_offset_mm + flap_mm;
+
+                    // 1. Base (VINCO/Crease - Blue)
+                    svgContent += `  <rect x="${baseX}" y="${baseY}" width="${base_w_mm}" height="${base_h_mm}" fill="none" stroke="#0000FF" stroke-width="0.1"/>\n`;
+                    
+                    // 2. Abas (CORTE/Cut - Red)
+                    const topFlap_x1 = baseX - ear_offset_top_bottom, topFlap_x2 = baseX + base_w_mm + ear_offset_top_bottom;
+                    const topFlap_y_bottom = baseY, topFlap_y_top = y_offset_mm;
+                    svgContent += `  <path d="M ${topFlap_x1} ${topFlap_y_bottom} L ${topFlap_x1} ${topFlap_y_top} L ${topFlap_x2} ${topFlap_y_top} L ${topFlap_x2} ${topFlap_y_bottom}" ${strokeRed}/>\n`;
+
+                    const bottomFlap_x1 = baseX - ear_offset_top_bottom, bottomFlap_x2 = baseX + base_w_mm + ear_offset_top_bottom;
+                    const bottomFlap_y_top = baseY + base_h_mm, bottomFlap_y_bottom = y_offset_mm + total_h_mm;
+                    svgContent += `  <path d="M ${bottomFlap_x1} ${bottomFlap_y_top} L ${bottomFlap_x1} ${bottomFlap_y_bottom} L ${bottomFlap_x2} ${bottomFlap_y_bottom} L ${bottomFlap_x2} ${bottomFlap_y_top}" ${strokeRed}/>\n`;
+
+                    const leftFlap_y1 = baseY - ear_offset_left_right, leftFlap_y2 = baseY + base_h_mm + ear_offset_left_right;
+                    const leftFlap_x_right = baseX, leftFlap_x_left = x_offset_mm;
+                    svgContent += `  <path d="M ${leftFlap_x_right} ${leftFlap_y1} L ${leftFlap_x_left} ${leftFlap_y1} L ${leftFlap_x_left} ${leftFlap_y2} L ${leftFlap_x_right} ${leftFlap_y2}" ${strokeRed}/>\n`;
+                    
+                    const rightFlap_y1 = baseY - ear_offset_left_right, rightFlap_y2 = baseY + base_h_mm + ear_offset_left_right;
+                    const rightFlap_x_left = baseX + base_w_mm, rightFlap_x_right = x_offset_mm + total_w_mm;
+                    svgContent += `  <path d="M ${rightFlap_x_left} ${rightFlap_y1} L ${rightFlap_x_right} ${rightFlap_y1} L ${rightFlap_x_right} ${rightFlap_y2} L ${rightFlap_x_left} ${rightFlap_y2}" ${strokeRed}/>\n`;
+
+                } else {
+                    // --- Peça de Corte Simples ---
+                    const width_mm = p.w * 10;
+                    const height_mm = p.h * 10;
+                    svgContent += `  <rect x="${x_offset_mm}" y="${y_offset_mm}" width="${width_mm}" height="${height_mm}" fill="none" stroke="#FF0000" stroke-width="0.1"/>\n`;
+                }
+            });
+
+            svgContent += `</svg>`;
+            const filename = `Plano_de_Corte_${idx + 1}_(x${group.count}).svg`;
+            zip.file(filename, svgContent);
+        });
+        
+        try {
+            const zipBlob = await zip.generateAsync({ type: "blob" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(zipBlob);
+            link.download = "gabaritos_corte_laser.zip";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (e) { console.error("Erro ao gerar o arquivo zip:", e); alert("Ocorreu um erro ao gerar o arquivo .zip."); }
+    }
+
+  window.lastRevestResults = { totalFolhas:0, items:[] };
+  function calcularRevestimento(){
+    const folhaAlt = toNumber('folha_alt', 66);
+    const folhaLarg = toNumber('folha_larg', 96);
+    const espacTampa_mm = toNumber('revest_espacamento_tampa_mm', 0);
+    const espacTampa_cm = espacTampa_mm / 10.0;
+    const vira_cm = toNumber('revest_vira_cm', 0);
+    const aba_cm = toNumber('revest_aba_cm', 0);
+    const espPap_mm = toNumber('revest_esp_papelao_mm', 0);
+    const espPap_cm = espPap_mm / 10.0;
+    const viraInterna_cm_val = toNumber('revest_vira_interno_cm', 0);
+    const orientInterno = document.getElementById('orientacaoInterno').value;
+    const orientFaixa = document.getElementById('orientacaoFaixa').value;
+    const comp = toNumber('caixa_comp', 0);
+    const larg = toNumber('caixa_larg', 0);
+    const alt = toNumber('caixa_alt', 0);
+    const numCaixas = toInt('numCaixas', 0);
+    const q_tampa = toInt('q_papel_tampa', 0);
+    const q_guarda = toInt('q_papel_guarda', 0);
+    const q_int = toInt('q_papel_int', 0);
+    const q_ext = toInt('q_papel_ext', 0);
+    const q_ex1 = toInt('q_papel_ex1', 0);
+    const q_ex2 = toInt('q_papel_ex2', 0);
+    const extra1_nome = document.getElementById('extra1_nome').value || 'Extra1';
+    const extra2_nome = document.getElementById('extra2_nome').value || 'Extra2';
+    const extra1_w = toNumber('extra1_comp', 0);
+    const extra1_h = toNumber('extra1_larg', 0);
+    const extra2_w = toNumber('extra2_comp', 0);
+    const extra2_h = toNumber('extra2_larg', 0);
+    const acr_comp_ex1 = toNumber('acr_comp_revest_ex1', 0);
+    const acr_larg_ex1 = toNumber('acr_larg_revest_ex1', 0);
+    const acr_comp_ex2 = toNumber('acr_comp_revest_ex2', 0);
+    const acr_larg_ex2 = toNumber('acr_larg_revest_ex2', 0);
+    const extra1_w_total = extra1_w + acr_comp_ex1;
+    const extra1_h_total = extra1_h + acr_larg_ex1;
+    const extra2_w_total = extra2_w + acr_comp_ex2;
+    const extra2_h_total = extra2_h + acr_larg_ex2;
+    const guarda_comp = toNumber('guarda_comp', 0);
+    const guarda_larg = toNumber('guarda_larg', 0);
+    const lombadaAlt = alt;
+    const acrLarg = toNumber('acr_larg_tampa', 0);
+    const acrComp = toNumber('acr_comp_tampa', 0);
+    const isIma = document.getElementById('Caixa_imã').value === 'sim';
+    const ima_larg = toNumber('ima_larg', 0);
+    const isCorteVinco = document.getElementById('caixa_corte_vinco').value === 'sim';
+    const isTampaSolta = document.getElementById('Caixa_tampa_solta').value === 'sim';
+    const tampa_real_comp = comp + acrComp;
+    const tampa_real_larg = larg + acrLarg;
+    let revestTampa_comp = isIma ? (2 * tampa_real_larg) + (2 * alt) + ima_larg + (2 * vira_cm) : (2 * tampa_real_larg) + lombadaAlt + espacTampa_cm + (2 * vira_cm);
+    const revestTampa_larg = tampa_real_comp + (2 * vira_cm);
+    let revestInterno_comp = comp + (2 * alt);
+    let revestInterno_larg = larg + (2 * alt);
+    if (!isCorteVinco && !isTampaSolta) {
+      if (orientInterno === 'comprimento') revestInterno_comp += viraInterna_cm_val;
+      else revestInterno_larg += viraInterna_cm_val;
+    }
+    let revestFaixa_comp = (orientFaixa === 'comprimento') ? (2 * comp) + larg + (2 * aba_cm) + (8 * espPap_cm) : (2 * larg) + comp + (2 * aba_cm) + (8 * espPap_cm);
+    const revestFaixa_larg = alt + (2 * vira_cm);
+    const revestInteirico_comp = comp + (2 * espPap_cm) + alt + vira_cm;
+    const revestInteirico_larg = larg + (2 * espPap_cm) + alt + vira_cm;
+    const total_tampas = numCaixas * q_tampa;
+    const total_guardas = numCaixas * q_guarda;
+    const total_revInterno = numCaixas * q_int;
+    const total_revExterno = numCaixas * q_ext;
+    const total_ex1 = numCaixas * q_ex1;
+    const total_ex2 = numCaixas * q_ex2;
+    const lista = [];
+    if (total_tampas > 0) lista.push({ key:'tampa', nome:'Tampa (revestimento)', w:revestTampa_comp, h:revestTampa_larg, total: total_tampas });
+    if (total_guardas > 0) lista.push({ key:'guarda', nome:'Guarda', w:guarda_comp, h:guarda_larg, total: total_guardas });
+    if (total_revInterno > 0) lista.push({ key:'rev_interno', nome:'Revestimento Interno', w:revestInterno_comp, h:revestInterno_larg, total: total_revInterno });
+    if (total_revExterno > 0) {
+      const tipoExterno = document.getElementById('tipoRevestExterno').value;
+      if (tipoExterno === 'faixa') lista.push({ key:'rev_externo_faixa', nome:'Revestimento Externo (Faixa)', w:revestFaixa_comp, h:revestFaixa_larg, total: total_revExterno });
+      else if (tipoExterno === 'inteiriço') lista.push({ key:'rev_externo_inteiro', nome:'Revestimento Externo (Inteiriço)', w:revestInteirico_comp, h:revestInteirico_larg, total: total_revExterno });
+      else if (tipoExterno === 'faixa_com_fundo') {
+        lista.push({ key:'rev_externo_faixa', nome:'Revestimento Externo (Faixa)', w:revestFaixa_comp, h:revestFaixa_larg, total: total_revExterno });
+        lista.push({ key:'rev_externo_fundo', nome:'Revestimento Externo (Fundo)', w:comp, h:larg, total: total_revExterno });
+      } else if (tipoExterno === 'partes') {
+        const revest_lat1_w = (comp + (2 * espPap_cm)) + (2 * aba_cm);
+        const revest_lat1_h = alt + (2 * aba_cm);
+        const revest_lat2_w = larg + (2 * aba_cm);
+        const revest_lat2_h = alt + (2 * aba_cm);
+        if (1 > 0) lista.push({ key: 'rev_externo_lat1', nome: 'Revest. Externo Lat 1', w: revest_lat1_w, h: revest_lat1_h, total: (isTampaSolta?2:1) * total_revExterno });
+        if (2 > 0) lista.push({ key: 'rev_externo_lat2', nome: 'Revest. Externo Lat 2', w: revest_lat2_w, h: revest_lat2_h, total: 2 * total_revExterno });
+      } else if (tipoExterno === 'extra1' && extra1_w > 0) lista.push({ key:'rev_externo_extra1', nome:`Extra 1 (revestimento)`, w:extra1_w_total, h:extra1_h_total, total: total_revExterno });
+      else if (tipoExterno === 'extra2' && extra2_w > 0) lista.push({ key:'rev_externo_extra2', nome:`Extra 2 (revestimento)`, w:extra2_w_total, h:extra2_h_total, total: total_revExterno });
+    }
+    if (total_ex1 > 0 && extra1_w > 0 && !lista.some(i=>i.key==='extra1')) lista.push({ key:'extra1', nome:`Extra 1 (${extra1_nome})`, w:extra1_w_total, h: extra1_h_total, total: total_ex1 });
+    if (total_ex2 > 0 && extra2_w > 0 && !lista.some(i=>i.key==='extra2')) lista.push({ key:'extra2', nome:`Extra 2 (${extra2_nome})`, w:extra2_w_total, h: extra2_h_total, total: total_ex2 });
+    const coresRevest = { 'Tampa (revestimento)': '#fcbf49', 'Guarda': '#d8a48f', 'Revestimento Interno': '#81b29a', 'Revest. Externo Lat 1': '#8e9aaf', 'Revest. Externo Lat 2': '#bcc2d1', 'Extra 1 (revestimento)': '#3a86ff', 'Extra 2 (revestimento)': '#ff006e' };
+    lista.forEach(item => { if (item.key === 'rev_externo_extra1') item.cor = coresRevest['Extra 1 (revestimento)']; else if (item.key === 'rev_externo_extra2') item.cor = coresRevest['Extra 2 (revestimento)']; });
+    const types = lista.map(item => ({ nome: item.nome, w: item.w, h: item.h, total: item.total, cor: coresRevest[item.nome] || '#2ec4b6' }));
+    const strategy = document.getElementById('revest_packing_strategy').value;
+    const packResult = packPieces(folhaLarg, folhaAlt, types, strategy);
+    const warningsDiv = document.getElementById('revest_warnings');
+    warningsDiv.innerHTML = '';
+    let hasWarnings = false;
+    const oversizedKeys = Object.keys(packResult.oversizedSummary);
+    if (oversizedKeys.length > 0) {
+        hasWarnings = true;
+        let warningHTML = '<strong>Atenção: As seguintes peças de revestimento são maiores que a folha e não puderam ser incluídas:</strong><ul>';
+        oversizedKeys.forEach(key => { const piece = packResult.oversizedSummary[key]; warningHTML += `<li>${piece.count}x ${piece.nome} (${piece.w.toFixed(1)} x ${piece.h.toFixed(1)} cm)</li>`; });
+        warningsDiv.innerHTML += warningHTML + '</ul>';
+    }
+    const unplacedKeys = Object.keys(packResult.unplacedSummary);
+    if (unplacedKeys.length > 0) {
+        hasWarnings = true;
+        let warningHTML = '<strong>Aviso: As seguintes peças de revestimento não couberam nas folhas por falta de espaço:</strong><ul>';
+        unplacedKeys.forEach(key => { const piece = packResult.unplacedSummary[key]; warningHTML += `<li>${piece.count}x ${piece.nome} (${piece.w.toFixed(1)} x ${piece.h.toFixed(1)} cm)</li>`; });
+        warningsDiv.innerHTML += warningHTML + '</ul>';
+    }
+    warningsDiv.style.display = hasWarnings ? 'block' : 'none';
+    const outDiv = document.getElementById('resultadoRevest');
+    let html = `<strong>Resultado do Revestimento (folha ${packResult.sheetW.toFixed(2)} x ${packResult.sheetH.toFixed(2)} cm)</strong><br/><small>(folha mostrada em cinza)</small><hr/>`;
+    if(lista.length === 0) html += `<div>Nenhuma peça com quantidade > 0 para avaliar.</div>`;
+    else lista.forEach(item => html += `<div style="margin-bottom:8px;"><strong>${item.nome}</strong><br/>Dimensões: ${item.w.toFixed(2)} x ${item.h.toFixed(2)} cm<br/>Total necessário: ${item.total} unidades<br/></div>`);
+    outDiv.innerHTML = html;
+    const revestDiv = document.getElementById('revest_canvases');
+    revestDiv.innerHTML = '';
+    const groupedFolhas = {};
+    packResult.placas.forEach(placa => {
+        const signature = [...placa.pecas].sort((a,b)=>a.y-b.y||a.x-b.x).map(p => `${p.nome}_${p.x.toFixed(2)}_${p.y.toFixed(2)}_${p.w.toFixed(2)}_${p.h.toFixed(2)}`).join('|');
+        if (groupedFolhas[signature]) groupedFolhas[signature].count++;
+        else groupedFolhas[signature] = { placaData: placa, count: 1 };
+    });
+    Object.values(groupedFolhas).forEach((group, idx) => {
+        const placa = group.placaData;
+        const canvasWrap = document.createElement('div');
+        canvasWrap.className = 'canvas-wrap';
+        canvasWrap._meta = { placaPieces: placa.pecas, sheetWcm: packResult.sheetW, sheetHcm: packResult.sheetH, tipo: 'revest' };
+        const canvas = createResponsiveCanvas(canvasWrap, 'revest');
+        canvasWrap.appendChild(canvas);
+        const legend = document.createElement('div');
+        legend.className = 'legend';
+        const counts = {};
+        placa.pecas.forEach(p => counts[p.nome] = (counts[p.nome]||0) + 1);
+        let legendHtml = `<strong>Folha ${idx+1} (Cortar x${group.count})</strong><br/>`;
+        Object.keys(counts).forEach(name => {
+            const p = placa.pecas.find(pp => pp.nome === name);
+            legendHtml += `<div class="legend-item"><span class="color-box" style="background:${p?p.cor:'#999'}"></span><span>${name} — ${p?p.nominalW.toFixed(1):'—'} x ${p?p.nominalH.toFixed(1):'—'} cm (${counts[name]})</span></div>`;
+        });
+        legend.innerHTML = legendHtml;
+        canvasWrap.appendChild(legend);
+        revestDiv.appendChild(canvasWrap);
+        requestAnimationFrame(()=> { prepareCanvasForSheet(canvas, packResult.sheetW, packResult.sheetH, (ctx, scale, offX, offY, sheetWpx, sheetHpx, offX_css, offY_css, scale_css)=>{ placa.pecas.forEach(p=>{ const x = offX_css+(p.x*scale_css), y=offY_css+(p.y*scale_css), w=p.w*scale_css, h=p.h*scale_css; ctx.save(); ctx.fillStyle=p.cor||'#ccc'; ctx.fillRect(x,y,w,h); ctx.strokeStyle="#fff"; ctx.lineWidth=Math.max(3,2*(window.devicePixelRatio||1))/(canvas._backingRatio||1); ctx.strokeRect(x,y,w,h); ctx.strokeStyle="#888"; ctx.lineWidth=0.6/(canvas._backingRatio||1); ctx.strokeRect(x,y,w,h); ctx.translate(x+w/2,y+h/2); ctx.rotate(p.rot?Math.PI/2:0); let fs=11;ctx.font=`${fs}px Arial`; const t=`${p.nome} (${p.nominalW.toFixed(1)}x${p.nominalH.toFixed(1)} cm)`; let tw=ctx.measureText(t).width; const aw=p.rot?h-6:w-6; while(tw>aw&&fs>6){fs--;ctx.font=`${fs}px Arial`;tw=ctx.measureText(t).width;} ctx.fillStyle="#000"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(t,0,0); ctx.restore(); }); }); });
+    });
+    document.getElementById('resultadoRevestTotal').innerText = `Total de folhas necessárias: ${packResult.placas.length} (peças: ${packResult.totalPlaced})`;
+    document.getElementById('downloadRevestPDF').style.display = document.querySelectorAll('#revest_canvases canvas').length > 0 ? 'inline-block' : 'none';
+    window.lastRevestResults = { totalFolhas: packResult.placas.length, items: [] };
+  }
+
+  function refreshPriceInputs(){
+    document.getElementById('price_total_placas').innerText = window.lastPaperResults.totalPlacas || 0;
+    document.getElementById('price_total_folhas').innerText = window.lastRevestResults.totalFolhas || 0;
+    document.getElementById('price_num_caixas').innerText = window.lastPaperResults.numCaixas || toInt('numCaixas', 0);
+  }
+  function resetPriceOutputs(){
+    document.getElementById('price_total_project').innerText = '—';
+    document.getElementById('price_unit_cost').innerText = '—';
+  }
+  function calcularPreco(){
+    const totalPlacas = window.lastPaperResults.totalPlacas || 0;
+    const totalFolhas = window.lastRevestResults.totalFolhas || 0;
+    const numCaixas = window.lastPaperResults.numCaixas || toInt('numCaixas', 0);
+    const costPlaca = toNumber('cost_placa', 0);
+    const costFolha = toNumber('cost_folha', 0);
+    const custoTotalProjeto = (totalPlacas * costPlaca) + (totalFolhas * costFolha);
+    const custoUnitario = numCaixas > 0 ? (custoTotalProjeto / numCaixas) : 0;
+    document.getElementById('price_total_project').innerText = custoTotalProjeto.toFixed(2);
+    document.getElementById('price_unit_cost').innerText = custoUnitario.toFixed(2);
+  }
+  </script>
+</body>
+</html>
